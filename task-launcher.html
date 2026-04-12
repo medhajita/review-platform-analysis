@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Review Analysis Platform — Task Launcher</title>
+<style>
+  :root {
+    --bg: #f5f5f3;
+    --surface: #ffffff;
+    --border: #e5e3dc;
+    --text: #1a1a18;
+    --text-muted: #6b6b68;
+    --agent-a-bg: #185FA5;
+    --agent-a-light: #E6F1FB;
+    --agent-a-text: #185FA5;
+    --agent-b-bg: #0F6E56;
+    --agent-b-light: #E1F5EE;
+    --agent-b-text: #0F6E56;
+    --timer-bar: #378ADD;
+    --dot-done: #1D9E75;
+    --dot-active: #378ADD;
+    --dot-pending: #D3D1C7;
+    --shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141413;
+      --surface: #1e1e1c;
+      --border: #2e2e2b;
+      --text: #f0ede6;
+      --text-muted: #8a8a85;
+      --agent-a-light: #1a2d42;
+      --agent-a-text: #7eb8f5;
+      --agent-b-light: #0e2820;
+      --agent-b-text: #4ecba0;
+      --shadow: 0 1px 4px rgba(0,0,0,0.3);
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+
+  .container { max-width: 820px; margin: 0 auto; }
+
+  /* Header */
+  .header { margin-bottom: 28px; }
+  .header h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.3px; }
+  .header p { font-size: 0.88rem; color: var(--text-muted); margin-top: 4px; }
+
+  /* Stats bar */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .stat-value { font-size: 1.5rem; font-weight: 700; }
+
+  /* Current task panel */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+  }
+
+  .panel-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 0.78rem; font-weight: 600;
+  }
+  .badge-task { background: var(--border); color: var(--text); }
+  .badge-a { background: var(--agent-a-light); color: var(--agent-a-text); }
+  .badge-b { background: var(--agent-b-light); color: var(--agent-b-text); }
+
+  .task-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 6px; }
+  .task-meta { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 20px; }
+
+  /* Timer */
+  .timer-display {
+    font-size: 3rem; font-weight: 700; letter-spacing: 2px;
+    font-variant-numeric: tabular-nums;
+    text-align: center; margin-bottom: 12px;
+    font-family: 'Courier New', monospace;
+  }
+  .timer-label {
+    text-align: center; font-size: 0.82rem;
+    color: var(--text-muted); margin-bottom: 14px;
+  }
+  .timer-bar-track {
+    background: var(--border); border-radius: 4px;
+    height: 6px; margin-bottom: 20px; overflow: hidden;
+  }
+  .timer-bar-fill {
+    height: 100%; background: var(--timer-bar);
+    border-radius: 4px; width: 0%;
+    transition: width 1s linear;
+  }
+  .timer-done-msg {
+    text-align: center; font-size: 0.88rem; font-weight: 600;
+    color: var(--dot-done); margin-bottom: 12px;
+    display: none;
+  }
+
+  /* Buttons */
+  .btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    padding: 10px 20px; border-radius: 8px;
+    font-size: 0.9rem; font-weight: 600;
+    cursor: pointer; border: none; transition: opacity 0.15s;
+  }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-primary { background: var(--timer-bar); color: #fff; }
+  .btn-primary:not(:disabled):hover { opacity: 0.85; }
+  .btn-next { background: var(--dot-done); color: #fff; }
+  .btn-next:not(:disabled):hover { opacity: 0.85; }
+
+  /* All done state */
+  .all-done {
+    text-align: center; padding: 32px;
+    display: none;
+  }
+  .all-done h2 { font-size: 1.4rem; margin-bottom: 8px; }
+  .all-done p { color: var(--text-muted); font-size: 0.9rem; }
+
+  /* Agent log */
+  .agent-log {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+  }
+  .agent-log-header {
+    font-size: 0.78rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.6px;
+    color: var(--text-muted); margin-bottom: 12px;
+  }
+  .log-entries { display: flex; flex-direction: column; gap: 8px; }
+  .log-entry {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 10px 14px; border-radius: 8px;
+    font-size: 0.83rem; border: 1px solid transparent;
+  }
+  .log-entry.log-pending { background: #f5f5f3; border-color: var(--border); }
+  .log-entry.log-success { background: #e6f9f1; border-color: #9de4c4; }
+  .log-entry.log-error   { background: #fef2f2; border-color: #fca5a5; }
+  .log-entry.log-warn    { background: #fffbeb; border-color: #fcd34d; }
+  @media (prefers-color-scheme: dark) {
+    .log-entry.log-pending { background: #1e1e1c; }
+    .log-entry.log-success { background: #0e2820; border-color: #1d6645; }
+    .log-entry.log-error   { background: #2d1212; border-color: #7f1d1d; }
+    .log-entry.log-warn    { background: #2d2510; border-color: #92400e; }
+  }
+  .log-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+  .log-body { flex: 1; }
+  .log-title { font-weight: 600; margin-bottom: 2px; }
+  .log-detail { color: var(--text-muted); font-size: 0.78rem; white-space: pre-wrap; word-break: break-word; }
+  .log-time { font-size: 0.72rem; color: var(--text-muted); flex-shrink: 0; margin-top: 2px; }
+  .log-empty { color: var(--text-muted); font-size: 0.85rem; font-style: italic; }
+
+  /* Task list */
+  .task-list-section { }
+  .day-group { margin-bottom: 20px; }
+  .day-label {
+    font-size: 0.78rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.6px;
+    color: var(--text-muted); margin-bottom: 8px;
+    padding-bottom: 6px; border-bottom: 1px solid var(--border);
+  }
+  .task-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: 8px;
+    margin-bottom: 4px; transition: background 0.1s;
+  }
+  .task-row.active { background: var(--agent-a-light); }
+  .task-row.active.agent-b { background: var(--agent-b-light); }
+  .task-row.done .task-row-title { text-decoration: line-through; color: var(--text-muted); }
+
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot-done { background: var(--dot-done); }
+  .dot-active { background: var(--dot-active); }
+  .dot-pending { background: var(--dot-pending); }
+
+  .task-row-id { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); min-width: 80px; }
+  .task-row-title { font-size: 0.85rem; flex: 1; }
+  .task-row-badge { font-size: 0.72rem; }
+
+  @media (max-width: 600px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .timer-display { font-size: 2.2rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>Review Analysis Platform — Task Launcher</h1>
+    <p>Lance chaque tâche manuellement. Le timer te dit quand tu peux lancer la suivante.</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-label">Terminées</div>
+      <div class="stat-value" id="stat-done">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Restantes</div>
+      <div class="stat-value" id="stat-remaining">30</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Jour actuel</div>
+      <div class="stat-value" id="stat-day">J1</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Progression</div>
+      <div class="stat-value" id="stat-pct">0%</div>
+    </div>
+  </div>
+
+  <div class="panel" id="main-panel">
+    <div class="panel-header">
+      <span class="badge badge-task" id="badge-task-id">TASK-001</span>
+      <span class="badge" id="badge-agent">Agent A</span>
+      <span id="badge-scope" style="font-size:0.78rem;color:var(--text-muted)"></span>
+    </div>
+    <div class="task-title" id="task-title">—</div>
+    <div class="task-meta" id="task-meta">—</div>
+
+    <div class="timer-display" id="timer-display">00:00:00</div>
+    <div class="timer-label" id="timer-label">Durée estimée de la tâche</div>
+    <div class="timer-bar-track">
+      <div class="timer-bar-fill" id="timer-bar"></div>
+    </div>
+    <div class="timer-done-msg" id="done-msg">Tâche terminée — tu peux lancer la suivante</div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-start" onclick="startTimer()">Démarrer cette tâche</button>
+      <button class="btn btn-next" id="btn-next" onclick="nextTask()" disabled>Tâche suivante →</button>
+    </div>
+  </div>
+
+  <div class="all-done" id="all-done-panel">
+    <h2>Projet terminé !</h2>
+    <p>Toutes les 30 tâches ont été complétées. Bon travail.</p>
+  </div>
+
+  <div class="agent-log">
+    <div class="agent-log-header">Suivi des agents</div>
+    <div class="log-entries" id="log-entries">
+      <div class="log-empty" id="log-empty">Aucune tâche lancée pour l'instant.</div>
+    </div>
+  </div>
+
+  <div class="task-list-section" id="task-list"></div>
+
+</div>
+
+<script>
+const TASKS = [
+  { id:'TASK-001', agent:'A', scope:'frontend', day:1, title:"Init Vue 3 + Vite + Axios + Vue Router", duration:105 },
+  { id:'TASK-002', agent:'B', scope:'backend',  day:1, title:"Init Laravel 12, CORS, auth base", duration:120 },
+  { id:'TASK-003', agent:'A', scope:'frontend', day:1, title:"Router + Layout + Views vides", duration:90 },
+  { id:'TASK-004', agent:'B', scope:'backend',  day:1, title:"Modèle Review, migration, relations", duration:100 },
+  { id:'TASK-005', agent:'A', scope:'frontend', day:1, title:"Service Axios centralisé + token", duration:80 },
+  { id:'TASK-006', agent:'B', scope:'backend',  day:1, title:"Endpoints auth (register/login/logout)", duration:110 },
+  { id:'TASK-007', agent:'A', scope:'frontend', day:2, title:"LoginForm.vue + connexion API", duration:90 },
+  { id:'TASK-008', agent:'B', scope:'backend',  day:2, title:"CRUD complet API reviews", duration:120 },
+  { id:'TASK-009', agent:'A', scope:'frontend', day:2, title:"ReviewList.vue + fetch API", duration:95 },
+  { id:'TASK-010', agent:'B', scope:'backend',  day:2, title:"Form request validation reviews", duration:90 },
+  { id:'TASK-011', agent:'A', scope:'frontend', day:2, title:"ReviewCreate.vue + submit API", duration:90 },
+  { id:'TASK-012', agent:'B', scope:'backend',  day:2, title:"Authorization : user/admin", duration:100 },
+  { id:'TASK-013', agent:'A', scope:'frontend', day:3, title:"Affichage sentiment + score + topics", duration:85 },
+  { id:'TASK-014', agent:'B', scope:'backend',  day:3, title:"AnalysisService.php (IA complète)", duration:150 },
+  { id:'TASK-015', agent:'A', scope:'frontend', day:3, title:"Interface test manuel /api/analyze", duration:80 },
+  { id:'TASK-016', agent:'B', scope:'backend',  day:3, title:"Endpoint POST /api/analyze", duration:110 },
+  { id:'TASK-017', agent:'A', scope:'frontend', day:3, title:"UI/UX amélioration résultats analyse", duration:90 },
+  { id:'TASK-018', agent:'B', scope:'backend',  day:3, title:"Auto-analyse à la création d'un avis", duration:100 },
+  { id:'TASK-019', agent:'A', scope:'frontend', day:4, title:"Dashboard.vue + widgets", duration:100 },
+  { id:'TASK-020', agent:'B', scope:'backend',  day:4, title:"Endpoints dashboard (stats)", duration:120 },
+  { id:'TASK-021', agent:'A', scope:'frontend', day:4, title:"Connexion dashboard aux vraies données", duration:90 },
+  { id:'TASK-022', agent:'B', scope:'backend',  day:4, title:"Seeders + factories", duration:80 },
+  { id:'TASK-023', agent:'A', scope:'frontend', day:4, title:"États loading / erreur / vide", duration:85 },
+  { id:'TASK-024', agent:'B', scope:'backend',  day:4, title:"Tests API minimaux", duration:100 },
+  { id:'TASK-025', agent:'A', scope:'frontend', day:5, title:"Polish UI pour la démo", duration:90 },
+  { id:'TASK-026', agent:'B', scope:'backend',  day:5, title:"Documentation API", duration:100 },
+  { id:'TASK-027', agent:'A', scope:'frontend', day:5, title:"Rapport frontend + captures", duration:80 },
+  { id:'TASK-028', agent:'B', scope:'backend',  day:5, title:"Rapport backend + IA + tests", duration:100 },
+  { id:'TASK-029', agent:'A', scope:'fullstack', day:5, title:"Review finale frontend + bug fix", duration:90 },
+  { id:'TASK-030', agent:'B', scope:'backend',  day:5, title:"Review finale backend + stabilité", duration:90 },
+];
+
+const STORAGE_KEY = 'task-launcher-index';
+
+let currentIndex = parseInt(localStorage.getItem(STORAGE_KEY) || '0');
+let timerInterval = null;
+let totalSeconds = 0;
+let secondsLeft = 0;
+let timerStarted = false;
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function addLog(type, title, detail) {
+  // type: 'pending' | 'success' | 'error' | 'warn'
+  const icons = { pending: '⏳', success: '✅', error: '❌', warn: '⚠️' };
+  document.getElementById('log-empty').style.display = 'none';
+
+  const now = new Date();
+  const time = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+
+  const entry = document.createElement('div');
+  entry.className = 'log-entry log-' + type;
+  entry.innerHTML =
+    '<div class="log-icon">' + icons[type] + '</div>' +
+    '<div class="log-body">' +
+      '<div class="log-title">' + title + '</div>' +
+      (detail ? '<div class="log-detail">' + detail + '</div>' : '') +
+    '</div>' +
+    '<div class="log-time">' + time + '</div>';
+
+  document.getElementById('log-entries').prepend(entry);
+  return entry;
+}
+
+function formatTime(s) {
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return `${pad(h)}:${pad(m)}:${pad(sec)}`;
+}
+
+function updateStats() {
+  const done = currentIndex;
+  const remaining = TASKS.length - done;
+  const day = currentIndex < TASKS.length ? TASKS[currentIndex].day : 5;
+  const pct = Math.round((done / TASKS.length) * 100);
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-remaining').textContent = remaining;
+  document.getElementById('stat-day').textContent = 'J' + day;
+  document.getElementById('stat-pct').textContent = pct + '%';
+}
+
+function loadCurrentTask() {
+  if (currentIndex >= TASKS.length) {
+    document.getElementById('main-panel').style.display = 'none';
+    document.getElementById('all-done-panel').style.display = 'block';
+    return;
+  }
+
+  const t = TASKS[currentIndex];
+  totalSeconds = t.duration * 60;
+  secondsLeft = totalSeconds;
+  timerStarted = false;
+
+  document.getElementById('badge-task-id').textContent = t.id;
+
+  const agentBadge = document.getElementById('badge-agent');
+  agentBadge.textContent = 'Agent ' + t.agent;
+  agentBadge.className = 'badge badge-' + t.agent.toLowerCase();
+
+  document.getElementById('badge-scope').textContent = t.scope + ' · Jour ' + t.day;
+  document.getElementById('task-title').textContent = t.title;
+  document.getElementById('task-meta').textContent =
+    'Durée estimée : ' + t.duration + ' min  ·  ' + t.id;
+
+  document.getElementById('timer-display').textContent = formatTime(totalSeconds);
+  document.getElementById('timer-label').textContent = 'Durée estimée de la tâche';
+  document.getElementById('timer-bar').style.width = '0%';
+  document.getElementById('done-msg').style.display = 'none';
+
+  document.getElementById('btn-start').disabled = false;
+  document.getElementById('btn-next').disabled = true;
+}
+
+async function startTimer() {
+  if (timerStarted) return;
+  timerStarted = true;
+  document.getElementById('btn-start').disabled = true;
+  document.getElementById('timer-label').textContent = 'Envoi de la tâche à l\'agent...';
+
+  const t = TASKS[currentIndex];
+  const taskText = t.id + ' - ' + t.title;
+
+  addLog('pending', t.id + ' — ' + t.title, 'Agent ' + t.agent + ' · ' + t.scope + ' · Envoi en cours...');
+
+  try {
+    const res = await fetch('http://localhost:3000/run-agent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ task: taskText, agent: t.agent }),
+    });
+    const data = await res.json();
+    if (data.success && !data.skippedPush) {
+      const reviewLine = data.reviewApproved
+        ? 'Review : APPROVED par Agent ' + data.reviewer + ' (' + data.reviewIterations + ' itération(s))'
+        : 'Review : max itérations atteint (' + data.reviewIterations + ')';
+      addLog('success', t.id + ' terminé — branche mergée dans main',
+        'Agent ' + data.agentName + ' · ' + data.commitMessage + '\n' + reviewLine);
+      document.getElementById('timer-label').textContent = 'Agent terminé — temps restant avant la prochaine tâche';
+    } else if (data.skippedPush) {
+      addLog('warn', t.id + ' — aucun changement détecté',
+        'Claude a tourné mais aucun fichier modifié. Vérifie le prompt.');
+      document.getElementById('timer-label').textContent = 'Aucun changement — temps restant';
+    } else {
+      const detail = [
+        data.failedStep ? 'Étape : ' + data.failedStep : '',
+        data.error || '',
+        data.stderr ? data.stderr.slice(0, 300) : '',
+      ].filter(Boolean).join('\n');
+      addLog('error', t.id + ' — échec agent', detail);
+      document.getElementById('timer-label').textContent = 'Erreur agent — voir le suivi ci-dessous';
+    }
+  } catch (err) {
+    addLog('error', t.id + ' — impossible de joindre server.js',
+      err.message + '\nVérifie que server.js tourne sur le port 3000.');
+    document.getElementById('timer-label').textContent = 'Erreur connexion — voir le suivi ci-dessous';
+  }
+
+  timerInterval = setInterval(() => {
+    secondsLeft--;
+    const elapsed = totalSeconds - secondsLeft;
+    const pct = Math.min(100, (elapsed / totalSeconds) * 100);
+
+    document.getElementById('timer-display').textContent = formatTime(Math.max(0, secondsLeft));
+    document.getElementById('timer-bar').style.width = pct + '%';
+
+    if (secondsLeft <= 0) {
+      clearInterval(timerInterval);
+      document.getElementById('timer-display').textContent = '00:00:00';
+      document.getElementById('timer-label').textContent = '';
+      document.getElementById('done-msg').style.display = 'block';
+      document.getElementById('btn-next').disabled = false;
+    }
+  }, 1000);
+}
+
+function nextTask() {
+  clearInterval(timerInterval);
+  currentIndex++;
+  localStorage.setItem(STORAGE_KEY, currentIndex);
+  updateStats();
+  loadCurrentTask();
+  renderTaskList();
+}
+
+function renderTaskList() {
+  const days = [1, 2, 3, 4, 5];
+  const container = document.getElementById('task-list');
+  container.innerHTML = '';
+
+  days.forEach(day => {
+    const tasks = TASKS.filter(t => t.day === day);
+    const group = document.createElement('div');
+    group.className = 'day-group';
+
+    const label = document.createElement('div');
+    label.className = 'day-label';
+    label.textContent = 'Jour ' + day;
+    group.appendChild(label);
+
+    tasks.forEach((t, _) => {
+      const globalIdx = TASKS.indexOf(t);
+      const isDone = globalIdx < currentIndex;
+      const isActive = globalIdx === currentIndex;
+
+      const row = document.createElement('div');
+      row.className = 'task-row' +
+        (isDone ? ' done' : '') +
+        (isActive ? ' active agent-' + t.agent.toLowerCase() : '');
+
+      const dot = document.createElement('div');
+      dot.className = 'dot ' + (isDone ? 'dot-done' : isActive ? 'dot-active' : 'dot-pending');
+
+      const id = document.createElement('div');
+      id.className = 'task-row-id';
+      id.textContent = t.id;
+
+      const title = document.createElement('div');
+      title.className = 'task-row-title';
+      title.textContent = t.title;
+
+      const badge = document.createElement('span');
+      badge.className = 'badge badge-' + t.agent.toLowerCase() + ' task-row-badge';
+      badge.textContent = 'Agent ' + t.agent;
+
+      row.appendChild(dot);
+      row.appendChild(id);
+      row.appendChild(title);
+      row.appendChild(badge);
+      group.appendChild(row);
+    });
+
+    container.appendChild(group);
+  });
+}
+
+// Init
+updateStats();
+loadCurrentTask();
+renderTaskList();
+</script>
+</body>
+</html>
