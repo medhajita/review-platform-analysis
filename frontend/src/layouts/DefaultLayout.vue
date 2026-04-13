@@ -1,7 +1,7 @@
 <template>
   <div class="app-layout">
     <nav class="navbar">
-      <router-link to="/">Review Analysis</router-link>
+      <span class="brand">Review Analysis</span>
       <div class="nav-links">
         <router-link to="/">Home</router-link>
         <router-link to="/dashboard">Dashboard</router-link>
@@ -28,12 +28,16 @@
   background: #1a1a2e;
   color: #fff;
 }
+.brand {
+  color: #fff;
+  font-weight: bold;
+}
 .navbar a {
   color: #fff;
   text-decoration: none;
   margin-left: 1rem;
 }
-.navbar a.router-link-active {
+.navbar a.router-link-exact-active {
   text-decoration: underline;
 }
 .main-content {
