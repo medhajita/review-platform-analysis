@@ -8,6 +8,7 @@ import Login from '../views/Login.vue'
 import Register from '../views/Register.vue'
 
 const routes = [
+  // Auth pages intentionally rendered without DefaultLayout (no nav/shell needed)
   { path: '/login', component: Login },
   { path: '/register', component: Register },
   {

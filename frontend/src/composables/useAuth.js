@@ -24,7 +24,7 @@ export function useAuth() {
   }
 
   async function logout() {
-    await api.post('/logout')
+    try { await api.post('/logout') } catch (_) {}
     token.value = null
     localStorage.removeItem('auth_token')
   }
