@@ -6,6 +6,7 @@
         <router-link to="/">Home</router-link>
         <router-link to="/dashboard">Dashboard</router-link>
         <router-link to="/submit">Submit</router-link>
+        <button v-if="token" class="logout-btn" @click="handleLogout">Logout</button>
       </div>
     </nav>
     <main class="main-content">
@@ -13,6 +14,19 @@
     </main>
   </div>
 </template>
+
+<script setup>
+import { useRouter } from 'vue-router'
+import { useAuth } from '../composables/useAuth'
+
+const router = useRouter()
+const { token, logout } = useAuth()
+
+async function handleLogout() {
+  await logout()
+  router.push('/login')
+}
+</script>
 
 <style scoped>
 .app-layout {
@@ -39,6 +53,15 @@
 }
 .navbar a.router-link-exact-active {
   text-decoration: underline;
+}
+.logout-btn {
+  background: none;
+  border: 1px solid #fff;
+  color: #fff;
+  cursor: pointer;
+  margin-left: 1rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
 }
 .main-content {
   flex: 1;
