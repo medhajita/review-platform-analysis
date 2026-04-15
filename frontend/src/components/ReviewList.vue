@@ -6,11 +6,11 @@
     <ul v-else>
       <li v-for="review in reviews" :key="review.id">
         <template v-if="editingId === review.id">
-          <input v-model="editForm.title" placeholder="Title" />
-          <textarea v-model="editForm.content" placeholder="Content"></textarea>
-          <input v-model.number="editForm.rating" type="number" min="1" max="5" placeholder="Rating (1-5)" />
-          <button @click="$emit('save', review.id, { ...editForm })">Save</button>
-          <button @click="$emit('cancel-edit')">Cancel</button>
+          <input v-model="localForm.title" placeholder="Title" />
+          <textarea v-model="localForm.content" placeholder="Content"></textarea>
+          <input v-model.number="localForm.rating" type="number" min="1" max="5" placeholder="Rating (1-5)" />
+          <button @click="emit('save', review.id, { ...localForm })">Save</button>
+          <button @click="emit('cancel-edit')">Cancel</button>
         </template>
         <template v-else>
           <strong>{{ review.title }}</strong>
@@ -25,15 +25,20 @@
 </template>
 
 <script setup>
-defineProps({
+import { reactive, watch } from 'vue'
+
+const props = defineProps({
   reviews: { type: Array, required: true },
   loading: { type: Boolean, default: false },
   error: { type: String, default: null },
-  editingId: { type: [Number, null], default: null },
+  editingId: { type: Number, default: null },
   editForm: { type: Object, default: () => ({ title: '', content: '', rating: null }) },
 })
 
-defineEmits(['edit', 'save', 'delete', 'cancel-edit'])
+const emit = defineEmits(['edit', 'save', 'delete', 'cancel-edit'])
+
+const localForm = reactive({ ...props.editForm })
+watch(() => props.editForm, (val) => Object.assign(localForm, val), { immediate: true })
 </script>
 
 <style scoped>
