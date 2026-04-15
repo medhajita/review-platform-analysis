@@ -20,7 +20,9 @@ export function useReviews() {
   }
 
   async function submitReview(payload) {
-    const { data } = await api.post('/reviews', payload)
+    const body = { ...payload }
+    if (!body.rating) delete body.rating
+    const { data } = await api.post('/reviews', body)
     return data
   }
 
