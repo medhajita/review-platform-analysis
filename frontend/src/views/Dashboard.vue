@@ -7,10 +7,12 @@
       :error="error"
       :editing-id="editingId"
       :edit-form="editForm"
+      :edit-errors="editErrors"
+      :edit-error="editError"
       @edit="startEdit"
       @save="saveEdit"
       @delete="remove"
-      @cancel-edit="editingId = null"
+      @cancel-edit="cancelEdit"
     />
   </div>
 </template>
@@ -24,19 +26,40 @@ const { reviews, loading, error, fetchReviews, updateReview, deleteReview } = us
 
 const editingId = ref(null)
 const editForm = ref({ title: '', content: '', rating: null })
+const editErrors = ref({})
+const editError = ref(null)
 
 onMounted(fetchReviews)
 
 function startEdit(review) {
   editingId.value = review.id
   editForm.value = { title: review.title, content: review.content, rating: review.rating ?? null }
+  editErrors.value = {}
+  editError.value = null
+}
+
+function cancelEdit() {
+  editingId.value = null
+  editErrors.value = {}
+  editError.value = null
 }
 
 async function saveEdit(id, form) {
-  const updated = await updateReview(id, form)
-  const review = reviews.value.find(r => r.id === id)
-  if (review) Object.assign(review, updated)
-  editingId.value = null
+  editErrors.value = {}
+  editError.value = null
+  try {
+    const updated = await updateReview(id, form)
+    const review = reviews.value.find(r => r.id === id)
+    if (review) Object.assign(review, updated)
+    editingId.value = null
+  } catch (e) {
+    const data = e.response?.data
+    if (data?.errors) {
+      editErrors.value = data.errors
+    } else {
+      editError.value = data?.message ?? 'Update failed'
+    }
+  }
 }
 
 async function remove(id) {

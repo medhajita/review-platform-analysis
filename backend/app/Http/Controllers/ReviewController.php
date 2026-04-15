@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreReviewRequest;
+use App\Http\Requests\UpdateReviewRequest;
 use App\Models\Review;
-use Illuminate\Http\Request;
 
 class ReviewController extends Controller
 {
-    public function index(Request $request)
+    public function index()
     {
-        $reviews = $request->user()
+        $reviews = auth()->user()
             ->reviews()
             ->latest()
             ->paginate(10);
@@ -17,62 +18,35 @@ class ReviewController extends Controller
         return response()->json($reviews);
     }
 
-    public function store(Request $request)
+    public function store(StoreReviewRequest $request)
     {
-        $data = $request->validate([
-            'title'   => 'required|string|max:255',
-            'content' => 'required|string',
-            'rating'  => 'nullable|integer|min:1|max:5',
-        ]);
-
-        $review = $request->user()->reviews()->create($data);
+        $review = $request->user()->reviews()->create($request->validated());
 
         return response()->json($review, 201);
     }
 
-    public function show(Request $request, Review $review)
+    public function show(Review $review)
     {
-        if ($denied = $this->checkOwnership($review, $request->user())) {
-            return $denied;
-        }
+        $this->authorize('view', $review);
 
         return response()->json($review);
     }
 
-    public function update(Request $request, Review $review)
+    public function update(UpdateReviewRequest $request, Review $review)
     {
-        if ($denied = $this->checkOwnership($review, $request->user())) {
-            return $denied;
-        }
+        $this->authorize('update', $review);
 
-        $data = $request->validate([
-            'title'   => 'sometimes|required|string|max:255',
-            'content' => 'sometimes|required|string',
-            'rating'  => 'nullable|integer|min:1|max:5',
-        ]);
-
-        $review->update($data);
+        $review->update($request->validated());
 
         return response()->json($review);
     }
 
-    public function destroy(Request $request, Review $review)
+    public function destroy(Review $review)
     {
-        if ($denied = $this->checkOwnership($review, $request->user())) {
-            return $denied;
-        }
+        $this->authorize('delete', $review);
 
         $review->delete();
 
         return response()->json(null, 204);
-    }
-
-    private function checkOwnership(Review $review, $user)
-    {
-        if ($review->user_id !== $user->id) {
-            return response()->json(['message' => 'Forbidden'], 403);
-        }
-
-        return null;
     }
 }
