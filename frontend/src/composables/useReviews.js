@@ -21,7 +21,7 @@ export function useReviews() {
 
   async function submitReview(payload) {
     const body = { ...payload }
-    if (!body.rating) delete body.rating
+    if (body.rating === undefined) delete body.rating
     const { data } = await api.post('/reviews', body)
     return data
   }
@@ -33,8 +33,8 @@ export function useReviews() {
 
   async function updateReview(id, payload) {
     const body = { ...payload }
-    if (!body.rating) delete body.rating
-    const { data } = await api.put(`/reviews/${id}`, body)
+    if (body.rating === undefined || body.rating === '' || body.rating === null) delete body.rating
+    const { data } = await api.patch(`/reviews/${id}`, body)
     return data
   }
 

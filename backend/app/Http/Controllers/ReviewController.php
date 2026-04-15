@@ -32,8 +32,8 @@ class ReviewController extends Controller
 
     public function show(Request $request, Review $review)
     {
-        if ($review->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Forbidden'], 403);
+        if ($denied = $this->checkOwnership($review, $request->user())) {
+            return $denied;
         }
 
         return response()->json($review);
@@ -41,8 +41,8 @@ class ReviewController extends Controller
 
     public function update(Request $request, Review $review)
     {
-        if ($review->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Forbidden'], 403);
+        if ($denied = $this->checkOwnership($review, $request->user())) {
+            return $denied;
         }
 
         $data = $request->validate([
@@ -58,12 +58,21 @@ class ReviewController extends Controller
 
     public function destroy(Request $request, Review $review)
     {
-        if ($review->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Forbidden'], 403);
+        if ($denied = $this->checkOwnership($review, $request->user())) {
+            return $denied;
         }
 
         $review->delete();
 
         return response()->json(null, 204);
+    }
+
+    private function checkOwnership(Review $review, $user)
+    {
+        if ($review->user_id !== $user->id) {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
+
+        return null;
     }
 }
