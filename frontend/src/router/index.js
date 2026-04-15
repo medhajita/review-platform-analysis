@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuth } from '../composables/useAuth'
 import DefaultLayout from '../layouts/DefaultLayout.vue'
 import Home from '../views/Home.vue'
 import Dashboard from '../views/Dashboard.vue'
@@ -29,9 +30,9 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  const token = localStorage.getItem('auth_token')
-  if (to.meta.requiresAuth && !token) return '/login'
-  if (to.meta.guest && token) return '/dashboard'
+  const { token } = useAuth()
+  if (to.meta.requiresAuth && !token.value) return '/login'
+  if (to.meta.guest && token.value) return '/dashboard'
 })
 
 export default router

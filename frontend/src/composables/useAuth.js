@@ -3,6 +3,11 @@ import api from '../axios'
 
 const token = ref(localStorage.getItem('auth_token') || null)
 
+export function clearAuth() {
+  token.value = null
+  localStorage.removeItem('auth_token')
+}
+
 export function useAuth() {
   async function register(name, email, password, passwordConfirmation) {
     const { data } = await api.post('/register', {
@@ -25,8 +30,7 @@ export function useAuth() {
 
   async function logout() {
     try { await api.post('/logout') } catch (_) {}
-    token.value = null
-    localStorage.removeItem('auth_token')
+    clearAuth()
   }
 
   return { token, register, login, logout }
