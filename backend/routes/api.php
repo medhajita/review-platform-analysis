@@ -12,6 +12,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user',   fn (Request $r) => $r->user());
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    Route::get('/reviews',  [ReviewController::class, 'index']);
-    Route::post('/reviews', [ReviewController::class, 'store']);
+    Route::get('/reviews',        [ReviewController::class, 'index']);
+    Route::post('/reviews',       [ReviewController::class, 'store']);
+    Route::get('/reviews/{review}',    [ReviewController::class, 'show']);
+    Route::put('/reviews/{review}',    [ReviewController::class, 'update']);
+    Route::delete('/reviews/{review}', [ReviewController::class, 'destroy']);
 });

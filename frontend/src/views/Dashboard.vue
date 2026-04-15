@@ -8,6 +8,7 @@
         <strong>{{ review.title }}</strong>
         <span v-if="review.rating"> — {{ review.rating }}/5</span>
         <p>{{ review.content }}</p>
+        <button @click="remove(review.id)">Delete</button>
       </li>
     </ul>
     <p v-else>No reviews yet.</p>
@@ -18,7 +19,12 @@
 import { onMounted } from 'vue'
 import { useReviews } from '../composables/useReviews'
 
-const { reviews, loading, error, fetchReviews } = useReviews()
+const { reviews, loading, error, fetchReviews, deleteReview } = useReviews()
 
 onMounted(fetchReviews)
+
+async function remove(id) {
+  if (!confirm('Delete this review?')) return
+  await deleteReview(id)
+}
 </script>

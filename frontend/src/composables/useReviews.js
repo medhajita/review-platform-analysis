@@ -26,5 +26,22 @@ export function useReviews() {
     return data
   }
 
-  return { reviews, loading, error, fetchReviews, submitReview }
+  async function fetchReview(id) {
+    const { data } = await api.get(`/reviews/${id}`)
+    return data
+  }
+
+  async function updateReview(id, payload) {
+    const body = { ...payload }
+    if (!body.rating) delete body.rating
+    const { data } = await api.put(`/reviews/${id}`, body)
+    return data
+  }
+
+  async function deleteReview(id) {
+    await api.delete(`/reviews/${id}`)
+    reviews.value = reviews.value.filter(r => r.id !== id)
+  }
+
+  return { reviews, loading, error, fetchReviews, submitReview, fetchReview, updateReview, deleteReview }
 }

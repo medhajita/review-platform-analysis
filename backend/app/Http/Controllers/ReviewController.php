@@ -29,4 +29,41 @@ class ReviewController extends Controller
 
         return response()->json($review, 201);
     }
+
+    public function show(Request $request, Review $review)
+    {
+        if ($review->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
+
+        return response()->json($review);
+    }
+
+    public function update(Request $request, Review $review)
+    {
+        if ($review->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
+
+        $data = $request->validate([
+            'title'   => 'sometimes|required|string|max:255',
+            'content' => 'sometimes|required|string',
+            'rating'  => 'nullable|integer|min:1|max:5',
+        ]);
+
+        $review->update($data);
+
+        return response()->json($review);
+    }
+
+    public function destroy(Request $request, Review $review)
+    {
+        if ($review->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
+
+        $review->delete();
+
+        return response()->json(null, 204);
+    }
 }
