@@ -1,54 +1,74 @@
 <template>
-  <div>
+  <div class="dashboard">
     <h1>Dashboard</h1>
 
+    <!-- Stats widgets -->
     <div v-if="statsLoading" class="stats-loading">Loading stats…</div>
-    <div v-else-if="stats" class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-value">{{ stats.total }}</div>
-        <div class="stat-label">Total reviews</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-value">{{ stats.analyzed }}</div>
-        <div class="stat-label">Analyzed</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-value">{{ stats.avg_rating ?? '—' }}</div>
-        <div class="stat-label">Avg rating</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-value">{{ stats.avg_sentiment_score !== null ? stats.avg_sentiment_score : '—' }}</div>
-        <div class="stat-label">Avg sentiment score</div>
-      </div>
-      <div v-for="(count, label) in stats.sentiments" :key="label" class="stat-card">
-        <div class="stat-value">{{ count }}</div>
-        <div class="stat-label">{{ label }}</div>
-      </div>
-    </div>
+    <template v-else-if="stats">
+      <section class="widget-section">
+        <h2 class="section-title">Overview</h2>
+        <div class="widget-row">
+          <StatWidget :value="stats.total" label="Total reviews" icon="📝" />
+          <StatWidget :value="stats.analyzed" label="Analyzed" icon="🔍" color="info" />
+          <StatWidget
+            :value="stats.avg_rating"
+            label="Avg rating"
+            icon="⭐"
+            color="neutral"
+            :decimals="1"
+          />
+          <StatWidget
+            :value="stats.avg_sentiment_score"
+            label="Avg sentiment score"
+            icon="📊"
+            color="info"
+            :decimals="2"
+          />
+        </div>
+      </section>
+
+      <section v-if="hasSentiments" class="widget-section">
+        <h2 class="section-title">Sentiment breakdown</h2>
+        <div class="widget-row">
+          <StatWidget
+            v-for="(count, label) in stats.sentiments"
+            :key="label"
+            :value="count"
+            :label="label"
+            :color="sentimentColor(label)"
+          />
+        </div>
+      </section>
+    </template>
     <div v-else-if="statsError" class="stats-error">{{ statsError }}</div>
 
-    <ReviewList
-      :reviews="reviews"
-      :loading="loading"
-      :error="error"
-      :editing-id="editingId"
-      :edit-form="editForm"
-      :edit-errors="editErrors"
-      :edit-error="editError"
-      @analyze="goAnalyze"
-      @edit="startEdit"
-      @save="saveEdit"
-      @delete="remove"
-      @cancel-edit="cancelEdit"
-    />
+    <!-- Reviews -->
+    <section class="widget-section">
+      <h2 class="section-title">Reviews</h2>
+      <ReviewList
+        :reviews="reviews"
+        :loading="loading"
+        :error="error"
+        :editing-id="editingId"
+        :edit-form="editForm"
+        :edit-errors="editErrors"
+        :edit-error="editError"
+        @analyze="goAnalyze"
+        @edit="startEdit"
+        @save="saveEdit"
+        @delete="remove"
+        @cancel-edit="cancelEdit"
+      />
+    </section>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useReviews } from '../composables/useReviews'
 import ReviewList from '../components/ReviewList.vue'
+import StatWidget from '../components/StatWidget.vue'
 import api from '../axios'
 
 const router = useRouter()
@@ -58,17 +78,28 @@ const stats = ref(null)
 const statsLoading = ref(false)
 const statsError = ref(null)
 
+const hasSentiments = computed(() =>
+  stats.value?.sentiments && Object.keys(stats.value.sentiments).length > 0
+)
+
 async function fetchStats() {
   statsLoading.value = true
   statsError.value = null
   try {
     const { data } = await api.get('/stats')
     stats.value = data
-  } catch (e) {
+  } catch {
     statsError.value = 'Failed to load stats.'
   } finally {
     statsLoading.value = false
   }
+}
+
+function sentimentColor(label) {
+  const l = label.toLowerCase()
+  if (l === 'positive') return 'positive'
+  if (l === 'negative') return 'negative'
+  return 'neutral'
 }
 
 function goAnalyze(id) {
@@ -123,30 +154,25 @@ async function remove(id) {
 </script>
 
 <style scoped>
-.stats-grid {
+.dashboard { padding: 1rem; }
+
+.section-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #888;
+  margin: 0 0 0.6rem;
+}
+
+.widget-section { margin-bottom: 1.8rem; }
+
+.widget-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
+  gap: 0.75rem;
 }
-.stat-card {
-  background: #f5f5f5;
-  border-radius: 8px;
-  padding: 1rem 1.5rem;
-  min-width: 120px;
-  text-align: center;
-}
-.stat-value {
-  font-size: 1.8rem;
-  font-weight: bold;
-}
-.stat-label {
-  font-size: 0.8rem;
-  color: #666;
-  text-transform: capitalize;
-}
-.stats-loading {
-  margin-bottom: 1rem;
-  color: #888;
-}
+
+.stats-loading { margin-bottom: 1rem; color: #888; }
+.stats-error   { margin-bottom: 1rem; color: #c00; }
 </style>
