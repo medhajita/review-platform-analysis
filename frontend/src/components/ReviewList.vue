@@ -20,6 +20,7 @@
           <strong>{{ review.title }}</strong>
           <span v-if="review.rating"> — {{ review.rating }}/5</span>
           <p>{{ review.content }}</p>
+          <button @click="$emit('analyze', review.id)">Analyze</button>
           <button @click="$emit('edit', review)">Edit</button>
           <button @click="$emit('delete', review.id)">Delete</button>
         </template>
@@ -41,7 +42,7 @@ const props = defineProps({
   editError: { type: String, default: null },
 })
 
-const emit = defineEmits(['edit', 'save', 'delete', 'cancel-edit'])
+const emit = defineEmits(['analyze', 'edit', 'save', 'delete', 'cancel-edit'])
 
 const localForm = reactive({ ...props.editForm })
 watch(() => props.editForm, (val) => Object.assign(localForm, val), { immediate: true })

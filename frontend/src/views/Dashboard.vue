@@ -9,6 +9,7 @@
       :edit-form="editForm"
       :edit-errors="editErrors"
       :edit-error="editError"
+      @analyze="goAnalyze"
       @edit="startEdit"
       @save="saveEdit"
       @delete="remove"
@@ -19,10 +20,16 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useReviews } from '../composables/useReviews'
 import ReviewList from '../components/ReviewList.vue'
 
+const router = useRouter()
 const { reviews, loading, error, fetchReviews, updateReview, deleteReview } = useReviews()
+
+function goAnalyze(id) {
+  router.push(`/results/${id}`)
+}
 
 const editingId = ref(null)
 const editForm = ref({ title: '', content: '', rating: null })
