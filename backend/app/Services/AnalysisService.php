@@ -16,6 +16,10 @@ class AnalysisService
         $this->apiKey  = config('services.anthropic.key', '');
         $this->model   = config('services.anthropic.model', 'claude-haiku-4-5-20251001');
         $this->apiUrl  = 'https://api.anthropic.com/v1/messages';
+
+        if (empty($this->apiKey)) {
+            throw new \RuntimeException('ANTHROPIC_API_KEY is not configured');
+        }
     }
 
     /**
@@ -31,7 +35,7 @@ class AnalysisService
             'x-api-key'         => $this->apiKey,
             'anthropic-version' => '2023-06-01',
             'content-type'      => 'application/json',
-        ])->post($this->apiUrl, [
+        ])->timeout(15)->post($this->apiUrl, [
             'model'      => $this->model,
             'max_tokens' => 512,
             'messages'   => [
@@ -78,6 +82,11 @@ PROMPT;
         $cleaned = preg_replace('/```(?:json)?\s*|\s*```/', '', trim($raw));
 
         $data = json_decode($cleaned, true);
+
+        if (!is_array($data)) {
+            Log::warning('AnalysisService: unparseable AI response', ['raw' => $raw]);
+            throw new \RuntimeException('AI returned unparseable response');
+        }
 
         $sentiment = in_array($data['sentiment'] ?? '', ['positive', 'neutral', 'negative'], true)
             ? $data['sentiment']
