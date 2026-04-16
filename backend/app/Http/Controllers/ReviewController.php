@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreReviewRequest;
 use App\Http\Requests\UpdateReviewRequest;
 use App\Models\Review;
+use App\Services\AnalysisService;
 
 class ReviewController extends Controller
 {
@@ -18,9 +19,25 @@ class ReviewController extends Controller
         return response()->json($reviews);
     }
 
-    public function store(StoreReviewRequest $request)
+    public function store(StoreReviewRequest $request, AnalysisService $service)
     {
         $review = $request->user()->reviews()->create($request->validated());
+
+        try {
+            $result = $service->analyze($review->content);
+            $review->update([
+                'sentiment'       => $result['sentiment'],
+                'sentiment_score' => $result['sentiment_score'],
+                'topics'          => $result['topics'],
+                'analyzed_at'     => $result['analyzed_at'],
+            ]);
+            $review->refresh();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Auto-analysis failed on review creation', [
+                'review_id' => $review->id,
+                'error'     => $e->getMessage(),
+            ]);
+        }
 
         return response()->json($review, 201);
     }
