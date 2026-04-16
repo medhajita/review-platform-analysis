@@ -25,6 +25,7 @@
         <div class="stat-label">{{ label }}</div>
       </div>
     </div>
+    <div v-else-if="statsError" class="stats-error">{{ statsError }}</div>
 
     <ReviewList
       :reviews="reviews"
@@ -55,12 +56,16 @@ const { reviews, loading, error, fetchReviews, updateReview, deleteReview } = us
 
 const stats = ref(null)
 const statsLoading = ref(false)
+const statsError = ref(null)
 
 async function fetchStats() {
   statsLoading.value = true
+  statsError.value = null
   try {
     const { data } = await api.get('/stats')
     stats.value = data
+  } catch (e) {
+    statsError.value = 'Failed to load stats.'
   } finally {
     statsLoading.value = false
   }
