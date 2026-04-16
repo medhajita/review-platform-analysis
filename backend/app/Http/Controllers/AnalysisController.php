@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Review;
+use App\Services\AnalysisService;
+use Illuminate\Http\Request;
+
+class AnalysisController extends Controller
+{
+    public function analyze(Request $request, AnalysisService $service)
+    {
+        $request->validate(['review_id' => 'required|integer|exists:reviews,id']);
+
+        $review = Review::findOrFail($request->review_id);
+
+        $this->authorize('view', $review);
+
+        $result = $service->analyze($review->content);
+
+        $review->update([
+            'sentiment'       => $result['sentiment'],
+            'sentiment_score' => $result['sentiment_score'],
+            'topics'          => $result['topics'],
+            'analyzed_at'     => $result['analyzed_at'],
+        ]);
+
+        return response()->json($review->fresh());
+    }
+}

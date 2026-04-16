@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnalysisController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ReviewController;
 use Illuminate\Http\Request;
@@ -17,4 +18,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/reviews/{review}',    [ReviewController::class, 'show']);
     Route::patch('/reviews/{review}',   [ReviewController::class, 'update']);
     Route::delete('/reviews/{review}', [ReviewController::class, 'destroy']);
+
+    Route::post('/analyze', [AnalysisController::class, 'analyze']);
 });
