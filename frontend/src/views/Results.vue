@@ -27,8 +27,13 @@ const error = ref(null)
 
 onMounted(async () => {
   try {
-    const { data } = await api.post('/analyze', { review_id: Number(route.params.id) })
-    result.value = data
+    const { data: review } = await api.get(`/reviews/${route.params.id}`)
+    if (!review.analyzed_at) {
+      const { data } = await api.post('/analyze', { review_id: Number(route.params.id) })
+      result.value = data
+    } else {
+      result.value = review
+    }
   } catch (e) {
     error.value = e.response?.data?.message ?? 'Analysis failed'
   } finally {

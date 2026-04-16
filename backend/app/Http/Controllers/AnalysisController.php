@@ -14,7 +14,7 @@ class AnalysisController extends Controller
 
         $review = Review::findOrFail($request->review_id);
 
-        $this->authorize('view', $review);
+        $this->authorize('analyze', $review);
 
         $result = $service->analyze($review->content);
 
@@ -25,6 +25,6 @@ class AnalysisController extends Controller
             'analyzed_at'     => $result['analyzed_at'],
         ]);
 
-        return response()->json($review->fresh());
+        return response()->json($review->fresh()->only(['id', 'title', 'sentiment', 'sentiment_score', 'topics', 'analyzed_at']));
     }
 }
