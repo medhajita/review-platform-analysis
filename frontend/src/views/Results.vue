@@ -5,6 +5,8 @@
     <p v-if="loading" class="status">Analyzing…</p>
     <p v-else-if="error" class="error">{{ error }}</p>
 
+    <p v-else-if="!result" class="empty">No result found.</p>
+
     <div v-else-if="result" class="result-card">
       <p class="result-title">{{ result.title }}</p>
 
@@ -102,6 +104,7 @@ h1 {
 
 .status { color: #6b7280; }
 .error  { color: #dc2626; }
+.empty  { color: #9ca3af; font-size: 0.9rem; }
 
 .result-card {
   border: 1px solid #e5e7eb;

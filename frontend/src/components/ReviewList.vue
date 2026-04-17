@@ -1,8 +1,8 @@
 <template>
   <div>
-    <p v-if="loading">Loading reviews...</p>
-    <p v-else-if="error" class="error">{{ error }}</p>
-    <p v-else-if="!reviews.length">No reviews yet.</p>
+    <p v-if="loading" class="state-loading">Loading reviews…</p>
+    <p v-else-if="error" class="state-error">{{ error }}</p>
+    <p v-else-if="!reviews.length" class="state-empty">No reviews yet.</p>
     <ul v-else>
       <li v-for="review in reviews" :key="review.id">
         <template v-if="editingId === review.id">
@@ -49,6 +49,9 @@ watch(() => props.editForm, (val) => Object.assign(localForm, val), { immediate:
 </script>
 
 <style scoped>
+.state-loading { color: #6b7280; }
+.state-error   { color: #dc2626; }
+.state-empty   { color: #9ca3af; font-size: 0.9rem; }
 .error { color: red; }
 .field-error { color: red; font-size: 0.85em; display: block; }
 ul { list-style: none; padding: 0; }
