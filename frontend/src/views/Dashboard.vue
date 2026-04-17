@@ -137,6 +137,7 @@ async function saveEdit(id, form) {
     const review = reviews.value.find(r => r.id === id)
     if (review) Object.assign(review, updated)
     editingId.value = null
+    fetchStats()
   } catch (e) {
     const data = e.response?.data
     if (data?.errors) {
@@ -150,6 +151,7 @@ async function saveEdit(id, form) {
 async function remove(id) {
   if (!confirm('Delete this review?')) return
   await deleteReview(id)
+  fetchStats()
 }
 </script>
 
