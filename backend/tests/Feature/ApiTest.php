@@ -60,7 +60,7 @@ class ApiTest extends TestCase
         $user = User::factory()->create();
         Review::factory()->count(3)->create(['user_id' => $user->id]);
 
-        $this->actingAs($user)->getJson('/api/reviews')
+        $this->actingAs($user, 'sanctum')->getJson('/api/reviews')
             ->assertOk()
             ->assertJsonStructure(['data', 'total']);
     }
@@ -72,7 +72,7 @@ class ApiTest extends TestCase
 
         $user = User::factory()->create();
 
-        $res = $this->actingAs($user)->postJson('/api/reviews', [
+        $res = $this->actingAs($user, 'sanctum')->postJson('/api/reviews', [
             'title'   => 'Great product',
             'content' => 'Really loved it.',
             'rating'  => 5,
@@ -87,7 +87,7 @@ class ApiTest extends TestCase
         $user   = User::factory()->create();
         $review = Review::factory()->create(['user_id' => $user->id]);
 
-        $this->actingAs($user)->getJson("/api/reviews/{$review->id}")
+        $this->actingAs($user, 'sanctum')->getJson("/api/reviews/{$review->id}")
             ->assertOk()
             ->assertJsonFragment(['id' => $review->id]);
     }
@@ -98,7 +98,7 @@ class ApiTest extends TestCase
         $other  = User::factory()->create();
         $review = Review::factory()->create(['user_id' => $owner->id]);
 
-        $this->actingAs($other)->getJson("/api/reviews/{$review->id}")
+        $this->actingAs($other, 'sanctum')->getJson("/api/reviews/{$review->id}")
             ->assertForbidden();
     }
 
@@ -107,7 +107,7 @@ class ApiTest extends TestCase
         $user   = User::factory()->create();
         $review = Review::factory()->create(['user_id' => $user->id]);
 
-        $this->actingAs($user)->deleteJson("/api/reviews/{$review->id}")
+        $this->actingAs($user, 'sanctum')->deleteJson("/api/reviews/{$review->id}")
             ->assertNoContent();
 
         $this->assertDatabaseMissing('reviews', ['id' => $review->id]);
@@ -124,7 +124,7 @@ class ApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->getJson('/api/stats')
+        $this->actingAs($user, 'sanctum')->getJson('/api/stats')
             ->assertOk()
             ->assertJsonStructure(['total', 'analyzed', 'avg_sentiment_score', 'avg_rating', 'sentiments']);
     }
@@ -145,7 +145,7 @@ class ApiTest extends TestCase
         ]);
         $this->instance(AnalysisService::class, $mock);
 
-        $this->actingAs($user)->postJson('/api/analyze', ['review_id' => $review->id])
+        $this->actingAs($user, 'sanctum')->postJson('/api/analyze', ['review_id' => $review->id])
             ->assertOk()
             ->assertJsonFragment(['sentiment' => 'positive']);
     }
@@ -157,9 +157,10 @@ class ApiTest extends TestCase
         $review = Review::factory()->unanalyzed()->create(['user_id' => $owner->id]);
 
         $mock = $this->createMock(AnalysisService::class);
+        $mock->expects($this->never())->method('analyze');
         $this->instance(AnalysisService::class, $mock);
 
-        $this->actingAs($other)->postJson('/api/analyze', ['review_id' => $review->id])
+        $this->actingAs($other, 'sanctum')->postJson('/api/analyze', ['review_id' => $review->id])
             ->assertForbidden();
     }
 }
