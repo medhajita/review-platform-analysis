@@ -49,7 +49,15 @@ Authenticate and get a token.
 { "token": "string" }
 ```
 
-**Response `422`** — invalid credentials.
+**Response `422`** — invalid credentials (Laravel validation envelope):
+```json
+{
+  "message": "string",
+  "errors": {
+    "email": ["string"]
+  }
+}
+```
 
 ---
 
@@ -198,8 +206,8 @@ Aggregated statistics for the authenticated user's reviews.
 {
   "total": 42,
   "analyzed": 38,
-  "avg_sentiment_score": 0.65,
-  "avg_rating": 3.8,
+  "avg_sentiment_score": 0.65 | null,
+  "avg_rating": 3.8 | null,
   "sentiments": {
     "positive": 20,
     "negative": 10,
@@ -207,3 +215,7 @@ Aggregated statistics for the authenticated user's reviews.
   }
 }
 ```
+
+`avg_sentiment_score` and `avg_rating` are `null` when no reviews have been analyzed.
+
+`sentiments` only contains keys for sentiments that exist — missing keys mean 0 (e.g. `{"positive": 5}` means negative and neutral are 0).
