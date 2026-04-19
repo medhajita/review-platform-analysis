@@ -17,6 +17,7 @@ class Review extends Model
         'rating',
         'sentiment',
         'sentiment_score',
+        'score',
         'topics',
         'analyzed_at',
     ];
@@ -28,6 +29,7 @@ class Review extends Model
             'analyzed_at'  => 'datetime',
             'rating'       => 'integer',
             'sentiment_score' => 'float',
+            'score'        => 'integer',
         ];
     }
 
