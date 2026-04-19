@@ -1,8 +1,10 @@
 <template>
   <div class="stat-widget" :class="colorClass">
-    <div class="stat-icon" v-if="icon">{{ icon }}</div>
+    <div class="stat-head">
+      <span class="stat-icon" v-if="icon">{{ icon }}</span>
+      <span class="stat-label">{{ label }}</span>
+    </div>
     <div class="stat-value">{{ displayValue }}</div>
-    <div class="stat-label">{{ label }}</div>
   </div>
 </template>
 
@@ -13,7 +15,7 @@ const props = defineProps({
   value: { default: null },
   label: { type: String, required: true },
   icon: { type: String, default: null },
-  color: { type: String, default: 'default' }, // default | positive | negative | neutral | info
+  color: { type: String, default: 'default' },
   decimals: { type: Number, default: 0 },
 })
 
@@ -30,28 +32,50 @@ const colorClass = computed(() => `stat-widget--${props.color}`)
 
 <style scoped>
 .stat-widget {
-  background: #f5f5f5;
-  border-radius: 10px;
-  padding: 1.1rem 1.4rem;
-  min-width: 110px;
-  text-align: center;
-  border: 1px solid #e8e8e8;
-  flex: 1 1 110px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  padding: 1.1rem 1.25rem;
+  min-width: 130px;
+  flex: 1 1 130px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: var(--shadow-sm);
 }
-.stat-widget--positive { background: #e8f9f0; border-color: #9de4c4; }
-.stat-widget--negative { background: #fef2f2; border-color: #fca5a5; }
-.stat-widget--neutral  { background: #fffbeb; border-color: #fcd34d; }
-.stat-widget--info     { background: #eff6ff; border-color: #93c5fd; }
+.stat-widget:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
 
-@media (prefers-color-scheme: dark) {
-  .stat-widget             { background: #1e1e1c; border-color: #2e2e2b; }
-  .stat-widget--positive   { background: #0e2820; border-color: #1d6645; }
-  .stat-widget--negative   { background: #2d1212; border-color: #7f1d1d; }
-  .stat-widget--neutral    { background: #2d2510; border-color: #92400e; }
-  .stat-widget--info       { background: #0f1e35; border-color: #1d4ed8; }
+.stat-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.stat-icon { font-size: 0.95rem; opacity: 0.75; }
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
 }
 
-.stat-icon  { font-size: 1.4rem; margin-bottom: 0.25rem; }
-.stat-value { font-size: 1.8rem; font-weight: 700; line-height: 1.1; }
-.stat-label { font-size: 0.75rem; color: #666; text-transform: capitalize; margin-top: 0.25rem; }
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 500;
+  color: var(--text-h);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.stat-widget--positive { background: var(--green-dim); border-color: transparent; }
+.stat-widget--positive .stat-value { color: var(--green); }
+.stat-widget--negative { background: var(--red-dim); border-color: transparent; }
+.stat-widget--negative .stat-value { color: var(--red); }
+.stat-widget--neutral  { background: var(--amber-dim); border-color: transparent; }
+.stat-widget--neutral  .stat-value { color: var(--amber); }
+.stat-widget--info     { background: var(--blue-dim); border-color: transparent; }
+.stat-widget--info     .stat-value { color: var(--blue); }
 </style>
