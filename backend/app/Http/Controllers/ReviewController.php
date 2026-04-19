@@ -11,10 +11,14 @@ class ReviewController extends Controller
 {
     public function index()
     {
-        $reviews = auth()->user()
-            ->reviews()
-            ->latest()
-            ->paginate(10);
+        $user = auth()->user();
+
+        $query = Review::query()->latest();
+        if (! $user->isAdmin()) {
+            $query->where('user_id', $user->id);
+        }
+
+        $reviews = $query->paginate(10);
 
         return response()->json($reviews);
     }
@@ -28,6 +32,7 @@ class ReviewController extends Controller
             $review->update([
                 'sentiment'       => $result['sentiment'],
                 'sentiment_score' => $result['sentiment_score'],
+                'score'           => $result['score'],
                 'topics'          => $result['topics'],
                 'analyzed_at'     => $result['analyzed_at'],
             ]);

@@ -17,10 +17,13 @@ class ReviewFactory extends Factory
         $sentiment  = fake()->randomElement($sentiments);
 
         $scoreMap = [
-            'positive' => fake()->randomFloat(2, 0.6, 1.0),
-            'neutral'  => fake()->randomFloat(2, 0.4, 0.6),
-            'negative' => fake()->randomFloat(2, 0.0, 0.4),
+            'positive' => fake()->randomFloat(2, 0.2, 1.0),
+            'neutral'  => fake()->randomFloat(2, -0.2, 0.2),
+            'negative' => fake()->randomFloat(2, -1.0, -0.2),
         ];
+        $sentimentScore = $scoreMap[$sentiment];
+        $score = (int) round((($sentimentScore + 1) / 2) * 100);
+        $score = max(0, min(100, $score));
 
         $allTopics = ['quality', 'price', 'delivery', 'support', 'design', 'performance'];
 
@@ -30,7 +33,8 @@ class ReviewFactory extends Factory
             'content'         => fake()->paragraph(3),
             'rating'          => fake()->numberBetween(1, 5),
             'sentiment'       => $sentiment,
-            'sentiment_score' => $scoreMap[$sentiment],
+            'sentiment_score' => $sentimentScore,
+            'score'           => $score,
             'topics'          => fake()->randomElements($allTopics, fake()->numberBetween(1, 3)),
             'analyzed_at'     => fake()->dateTimeBetween('-30 days', 'now'),
         ];
@@ -41,6 +45,7 @@ class ReviewFactory extends Factory
         return $this->state([
             'sentiment'       => null,
             'sentiment_score' => null,
+            'score'           => null,
             'topics'          => null,
             'analyzed_at'     => null,
         ]);

@@ -1,511 +1,221 @@
-# Documentation API — ReviewScope
+# API Documentation
 
-> Version 1.0 — 19 avril 2026
+Base URL: `/api`
 
----
-
-## Base URL
-
+All protected routes require the header:
 ```
-http://localhost:8000/api
-```
-
-## Authentification
-
-L'API utilise **Laravel Sanctum** (tokens Bearer).
-
-Toutes les routes protégées nécessitent l'en-tête :
-
-```http
 Authorization: Bearer <token>
-Content-Type: application/json
-Accept: application/json
 ```
 
 ---
 
-## 1. Authentification
+## Authentication
 
 ### POST /register
 
-Créer un nouveau compte utilisateur.
+Create a new account.
 
 **Body**
-
 ```json
 {
-  "name": "string (required, max 255)",
-  "email": "string (required, email, unique)",
-  "password": "string (required, min 8)",
-  "password_confirmation": "string (required, must match password)"
+  "name": "string (required)",
+  "email": "string (required, unique)",
+  "password": "string (required, min:8)",
+  "password_confirmation": "string (required)"
 }
 ```
 
-**Réponse 201 Created**
-
+**Response `201`**
 ```json
-{
-  "token": "1|abc123def456..."
-}
-```
-
-**Erreurs possibles**
-
-| Code | Description |
-|------|-------------|
-| 422  | Validation échouée (email déjà pris, mot de passe trop court, etc.) |
-
-**Exemple de requête**
-
-```bash
-curl -X POST http://localhost:8000/api/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Alice Dupont",
-    "email": "alice@example.com",
-    "password": "password123",
-    "password_confirmation": "password123"
-  }'
+{ "token": "string" }
 ```
 
 ---
 
 ### POST /login
 
-Authentifier un utilisateur et retourner un token Sanctum.
+Authenticate and get a token.
 
 **Body**
-
 ```json
 {
-  "email": "string (required, email)",
+  "email": "string (required)",
   "password": "string (required)"
 }
 ```
 
-**Réponse 200 OK**
-
+**Response `200`**
 ```json
-{
-  "token": "2|xyz789..."
-}
+{ "token": "string" }
 ```
 
-**Erreurs possibles**
-
-| Code | Description |
-|------|-------------|
-| 422  | Identifiants incorrects |
-
-**Exemple de requête**
-
-```bash
-curl -X POST http://localhost:8000/api/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "alice@example.com",
-    "password": "password123"
-  }'
-```
-
----
-
-### POST /logout
-
-Révoquer le token courant.
-
-**Réponse 200 OK**
-
+**Response `422`** — invalid credentials (Laravel validation envelope):
 ```json
 {
-  "message": "Logged out"
-}
-```
-
----
-
-### GET /user
-
-Retourner les informations de l'utilisateur authentifié.
-
-**Réponse 200 OK**
-
-```json
-{
-  "id": 1,
-  "name": "Alice Dupont",
-  "email": "alice@example.com",
-  "role": "user",
-  "created_at": "2026-04-19T10:00:00.000000Z",
-  "updated_at": "2026-04-19T10:00:00.000000Z"
-}
-```
-
----
-
-## 2. Gestion des avis (Reviews)
-
-### GET /reviews
-
-Retourne la liste paginée des avis de l'utilisateur authentifié. Un admin voit tous les avis.
-
-**Paramètres de requête**
-
-| Paramètre | Type | Description |
-|-----------|------|-------------|
-| page      | int  | Numéro de page (défaut: 1) |
-
-**Réponse 200 OK**
-
-```json
-{
-  "current_page": 1,
-  "data": [
-    {
-      "id": 1,
-      "user_id": 2,
-      "title": "Fast delivery",
-      "content": "The package arrived quickly.",
-      "rating": 5,
-      "sentiment": "positive",
-      "sentiment_score": 0.8,
-      "score": 90,
-      "topics": ["delivery"],
-      "analyzed_at": "2026-04-19T10:10:00.000000Z",
-      "created_at": "2026-04-19T10:09:00.000000Z",
-      "updated_at": "2026-04-19T10:10:00.000000Z"
-    }
-  ],
-  "last_page": 1,
-  "per_page": 10,
-  "total": 1
-}
-```
-
----
-
-### POST /reviews
-
-Créer un nouvel avis. L'analyse IA se déclenche **automatiquement** après la création.
-
-**Body**
-
-```json
-{
-  "title": "string (required, max 255)",
-  "content": "string (required)",
-  "rating": "integer (optional, 1-5)"
-}
-```
-
-**Réponse 201 Created**
-
-```json
-{
-  "id": 1,
-  "user_id": 2,
-  "title": "Great support",
-  "content": "Customer support answered in five minutes.",
-  "rating": 5,
-  "sentiment": "positive",
-  "sentiment_score": 0.9,
-  "score": 95,
-  "topics": ["support"],
-  "analyzed_at": "2026-04-19T10:10:00.000000Z",
-  "created_at": "2026-04-19T10:09:00.000000Z",
-  "updated_at": "2026-04-19T10:10:00.000000Z"
-}
-```
-
-> **Note :** Si l'analyse IA échoue, l'avis est créé malgré tout mais sans les champs `sentiment`, `score`, `topics` et `analyzed_at`.
-
----
-
-### GET /reviews/{id}
-
-Retourne un avis unique. L'utilisateur ne peut accéder qu'à ses propres avis (sauf admin).
-
-**Réponse 200 OK**
-
-```json
-{
-  "id": 1,
-  "user_id": 2,
-  "title": "Great support",
-  "content": "Customer support answered in five minutes.",
-  "rating": 5,
-  "sentiment": "positive",
-  "sentiment_score": 0.9,
-  "score": 95,
-  "topics": ["support"],
-  "analyzed_at": "2026-04-19T10:10:00.000000Z",
-  "created_at": "2026-04-19T10:09:00.000000Z",
-  "updated_at": "2026-04-19T10:10:00.000000Z"
-}
-```
-
-**Erreurs possibles**
-
-| Code | Description |
-|------|-------------|
-| 403  | Accès interdit (avis d'un autre utilisateur) |
-| 404  | Avis introuvable |
-
----
-
-### PUT /reviews/{id}
-
-Mettre à jour un avis (remplacement complet des champs envoyés).
-
-**Body**
-
-```json
-{
-  "title": "string (required, max 255)",
-  "content": "string (required)",
-  "rating": "integer (optional, 1-5)"
-}
-```
-
-**Réponse 200 OK** — L'avis mis à jour.
-
----
-
-### PATCH /reviews/{id}
-
-Mettre à jour partiellement un avis.
-
-**Body** — Un ou plusieurs champs :
-
-```json
-{
-  "title": "Updated title"
-}
-```
-
-**Réponse 200 OK** — L'avis mis à jour.
-
----
-
-### DELETE /reviews/{id}
-
-Supprimer un avis.
-
-**Réponse 204 No Content** — Sans corps de réponse.
-
----
-
-## 3. Analyse IA
-
-### POST /analyze
-
-Deux usages sont supportés :
-
-#### Cas 1 : Analyser un texte libre
-
-**Body**
-
-```json
-{
-  "text": "The app is useful but a little slow."
-}
-```
-
-**Réponse 200 OK**
-
-```json
-{
-  "sentiment": "neutral",
-  "sentiment_score": 0.1,
-  "score": 55,
-  "topics": ["performance"],
-  "analyzed_at": "2026-04-19T10:20:00.000000Z"
-}
-```
-
-#### Cas 2 : Réanalyser un avis existant
-
-**Body**
-
-```json
-{
-  "review_id": 1
-}
-```
-
-**Réponse 200 OK**
-
-```json
-{
-  "id": 1,
-  "title": "Great support",
-  "sentiment": "positive",
-  "sentiment_score": 0.9,
-  "score": 95,
-  "topics": ["support"],
-  "analyzed_at": "2026-04-19T10:20:00.000000Z"
-}
-```
-
-**Erreurs possibles**
-
-| Code | Description |
-|------|-------------|
-| 403  | Accès interdit (avis d'un autre utilisateur) |
-| 404  | Avis introuvable |
-| 422  | Paramètres invalides |
-
----
-
-## 4. Statistiques
-
-### GET /stats
-
-Retourne les statistiques consolidées des avis de l'utilisateur authentifié (pour un admin : tous les avis).
-
-**Réponse 200 OK**
-
-```json
-{
-  "total": 42,
-  "analyzed": 38,
-  "avg_sentiment_score": 0.65,
-  "avg_score": 72.5,
-  "avg_rating": 3.8,
-  "sentiments": {
-    "positive": 20,
-    "negative": 10,
-    "neutral": 8
-  },
-  "sentiment_percent": {
-    "positive": 47.6,
-    "neutral": 19.0,
-    "negative": 23.8
-  },
-  "top_topics": [
-    { "topic": "delivery", "count": 12 },
-    { "topic": "quality", "count": 9 },
-    { "topic": "price", "count": 7 }
-  ],
-  "recent_reviews": [
-    {
-      "id": 1,
-      "title": "Fast delivery",
-      "sentiment": "positive",
-      "sentiment_score": 0.8,
-      "score": 90,
-      "topics": ["delivery"],
-      "created_at": "2026-04-19T10:09:00.000000Z"
-    }
-  ]
-}
-```
-
----
-
-## 5. Administration
-
-### GET /admin/users
-
-Route réservée aux administrateurs. Retourne la liste des utilisateurs avec leurs statistiques individuelles.
-
-**Réponse 200 OK**
-
-```json
-{
-  "summary": {
-    "total_users": 6,
-    "admin_users": 1,
-    "regular_users": 5,
-    "total_reviews": 60,
-    "analyzed_reviews": 48
-  },
-  "users": [
-    {
-      "id": 1,
-      "name": "Admin",
-      "email": "admin@example.com",
-      "role": "admin",
-      "created_at": "2026-04-19T10:00:00.000000Z",
-      "stats": {
-        "total_reviews": 10,
-        "analyzed_reviews": 8,
-        "positive_reviews": 4,
-        "neutral_reviews": 2,
-        "negative_reviews": 2,
-        "avg_score": 77.5,
-        "avg_rating": 4,
-        "last_review_at": "2026-04-19T11:00:00.000000Z"
-      }
-    }
-  ]
-}
-```
-
-**Erreurs possibles**
-
-| Code | Description |
-|------|-------------|
-| 403  | Accès interdit (utilisateur non admin) |
-
----
-
-## 6. Récapitulatif des routes
-
-| Méthode  | Endpoint              | Auth | Admin | Description                    |
-|----------|-----------------------|------|-------|--------------------------------|
-| POST     | `/register`           | ✗    | ✗     | Inscription                    |
-| POST     | `/login`              | ✗    | ✗     | Connexion                      |
-| POST     | `/logout`             | ✓    | ✗     | Déconnexion                    |
-| GET      | `/user`               | ✓    | ✗     | Profil utilisateur             |
-| GET      | `/reviews`            | ✓    | ✗     | Liste paginée des avis         |
-| POST     | `/reviews`            | ✓    | ✗     | Créer un avis + analyse auto   |
-| GET      | `/reviews/{id}`       | ✓    | ✗     | Détail d'un avis               |
-| PUT      | `/reviews/{id}`       | ✓    | ✗     | Modifier un avis (complet)     |
-| PATCH    | `/reviews/{id}`       | ✓    | ✗     | Modifier un avis (partiel)     |
-| DELETE   | `/reviews/{id}`       | ✓    | ✗     | Supprimer un avis              |
-| POST     | `/analyze`            | ✓    | ✗     | Analyse IA texte / avis        |
-| GET      | `/stats`              | ✓    | ✗     | Statistiques consolidées       |
-| GET      | `/admin/users`        | ✓    | ✓     | Liste utilisateurs + stats     |
-
----
-
-## 7. Codes de retour HTTP
-
-| Code | Signification            |
-|------|--------------------------|
-| 200  | Succès                   |
-| 201  | Ressource créée          |
-| 204  | Suppression sans contenu |
-| 401  | Non authentifié          |
-| 403  | Accès interdit           |
-| 404  | Ressource introuvable    |
-| 422  | Erreur de validation     |
-| 500  | Erreur serveur interne   |
-
----
-
-## 8. Format des erreurs de validation
-
-```json
-{
-  "message": "The email field is required.",
+  "message": "string",
   "errors": {
-    "email": [
-      "The email field is required."
-    ]
+    "email": ["string"]
   }
 }
 ```
 
 ---
 
-## 9. Modèle de données des champs d'analyse
+### POST /logout `auth`
 
-| Champ            | Type     | Description                              |
-|------------------|----------|------------------------------------------|
-| sentiment        | string   | `positive`, `neutral`, ou `negative`     |
-| sentiment_score  | float    | Score entre -1.0 (négatif) et 1.0 (positif) |
-| score            | integer  | Score de satisfaction 0–100              |
-| topics           | string[] | Jusqu'à 5 thèmes extraits               |
-| analyzed_at      | datetime | Horodatage de l'analyse                  |
+Revoke current token.
+
+**Response `200`**
+```json
+{ "message": "Logged out" }
+```
+
+---
+
+### GET /user `auth`
+
+Return authenticated user.
+
+**Response `200`**
+```json
+{
+  "id": 1,
+  "name": "string",
+  "email": "string",
+  "created_at": "datetime"
+}
+```
+
+---
+
+## Reviews
+
+### GET /reviews `auth`
+
+Paginated list of the authenticated user's reviews (10 per page).
+
+**Response `200`** — Laravel paginator object with `data[]` containing review objects.
+
+---
+
+### POST /reviews `auth`
+
+Create a review. Triggers automatic analysis.
+
+**Body**
+```json
+{
+  "title": "string (required, max:255)",
+  "content": "string (required)",
+  "rating": "integer (optional, 1-5)"
+}
+```
+
+**Response `201`** — review object (with analysis fields if analysis succeeded).
+
+**Review object**
+```json
+{
+  "id": 1,
+  "title": "string",
+  "content": "string",
+  "rating": 4,
+  "sentiment": "positive | negative | neutral | null",
+  "sentiment_score": 0.87,
+  "topics": ["string"],
+  "analyzed_at": "datetime | null",
+  "created_at": "datetime",
+  "updated_at": "datetime"
+}
+```
+
+---
+
+### GET /reviews/{id} `auth`
+
+Get a single review (must belong to authenticated user).
+
+**Response `200`** — review object.  
+**Response `403`** — not owner.  
+**Response `404`** — not found.
+
+---
+
+### PATCH /reviews/{id} `auth`
+
+Partially update a review.
+
+**Body** (all optional)
+```json
+{
+  "title": "string (max:255)",
+  "content": "string",
+  "rating": "integer (1-5)"
+}
+```
+
+**Response `200`** — updated review object.
+
+---
+
+### DELETE /reviews/{id} `auth`
+
+Delete a review (must belong to authenticated user).
+
+**Response `204`** — no content.
+
+---
+
+## Analysis
+
+### POST /analyze `auth`
+
+(Re-)analyze an existing review.
+
+**Body**
+```json
+{
+  "review_id": "integer (required, must exist)"
+}
+```
+
+**Response `200`**
+```json
+{
+  "id": 1,
+  "title": "string",
+  "sentiment": "positive | negative | neutral",
+  "sentiment_score": 0.87,
+  "topics": ["string"],
+  "analyzed_at": "datetime"
+}
+```
+
+**Response `403`** — not owner.
+
+---
+
+## Stats
+
+### GET /stats `auth`
+
+Aggregated statistics for the authenticated user's reviews.
+
+**Response `200`**
+```json
+{
+  "total": 42,
+  "analyzed": 38,
+  "avg_sentiment_score": 0.65 | null,
+  "avg_rating": 3.8 | null,
+  "sentiments": {
+    "positive": 20,
+    "negative": 10,
+    "neutral": 8
+  }
+}
+```
+
+`avg_sentiment_score` and `avg_rating` are `null` when no reviews have been analyzed.
+
+`sentiments` only contains keys for sentiments that exist — missing keys mean 0 (e.g. `{"positive": 5}` means negative and neutral are 0).

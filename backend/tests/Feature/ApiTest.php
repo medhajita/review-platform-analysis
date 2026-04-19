@@ -140,6 +140,7 @@ class ApiTest extends TestCase
         $mock->method('analyze')->willReturn([
             'sentiment'       => 'positive',
             'sentiment_score' => 0.9,
+            'score'           => 95,
             'topics'          => ['quality'],
             'analyzed_at'     => now()->toIso8601String(),
         ]);
@@ -161,6 +162,50 @@ class ApiTest extends TestCase
         $this->instance(AnalysisService::class, $mock);
 
         $this->actingAs($other, 'sanctum')->postJson('/api/analyze', ['review_id' => $review->id])
+            ->assertForbidden();
+    }
+
+    public function test_admin_can_view_users_stats(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create(['role' => 'user']);
+        Review::factory()->count(2)->create([
+            'user_id' => $user->id,
+            'sentiment' => 'positive',
+            'score' => 88,
+        ]);
+
+        $this->actingAs($admin, 'sanctum')->getJson('/api/admin/users')
+            ->assertOk()
+            ->assertJsonStructure([
+                'summary' => ['total_users', 'admin_users', 'regular_users', 'total_reviews', 'analyzed_reviews'],
+                'users' => [
+                    '*' => [
+                        'id',
+                        'name',
+                        'email',
+                        'role',
+                        'created_at',
+                        'stats' => [
+                            'total_reviews',
+                            'analyzed_reviews',
+                            'positive_reviews',
+                            'neutral_reviews',
+                            'negative_reviews',
+                            'avg_score',
+                            'avg_rating',
+                            'last_review_at',
+                        ],
+                    ],
+                ],
+            ]);
+    }
+
+    public function test_regular_user_cannot_view_admin_users_stats(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+
+        $this->actingAs($user, 'sanctum')->getJson('/api/admin/users')
             ->assertForbidden();
     }
 }
